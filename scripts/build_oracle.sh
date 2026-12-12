@@ -15,6 +15,10 @@ if [ ! -f "$RV/build/librv32emu.a" ]; then
   (cd "$RV" && make library)
 fi
 
+LIBS=("$RV/build/librv32emu.a")
+if [ -f "$RV/build/softfloat/softfloat.a" ]; then
+  LIBS+=("$RV/build/softfloat/softfloat.a")
+fi
 cc -O2 -std=gnu11 -I"$RV/include" "$ROOT/tests/oracle/oracle.c" \
-   "$RV/build/librv32emu.a" "$RV/build/softfloat/softfloat.a" -o "$OUT/oracle"
+   "${LIBS[@]}" -o "$OUT/oracle"
 echo "built $OUT/oracle"
