@@ -1,0 +1,11 @@
+[package]
+name = "interp"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+risc0-zkvm = { version = "=3.1.0", default-features = false }
+interp-core = { path = "../../interp-core" }
+shared = { path = "../../shared" }

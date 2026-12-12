@@ -1,0 +1,9 @@
+[package]
+name = "common"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+risc0-zkvm = { version = "=3.1.0", default-features = false, features = ["prove"] }
+anyhow = "1"
+hex = "0.4"

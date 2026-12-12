@@ -1,0 +1,16 @@
+[workspace]
+resolver = "3"
+members = ["prover", "verifier", "tests", "shared", "interp-core", "common", "layout", "prover/program-abi", "prover/programs/rsa-trial-division", "prover/programs/rsa-hastad-broadcast", "prover/programs/otp-reuse", "prover/programs/chacha20-nonce-reuse", "prover/programs/rsa-fermat-factor", "prover/programs/rsa-commonmod", "prover/programs/dsa-nonce-reuse-30bit", "prover/programs/md5-lengthext", "prover/programs/dsa-nonce-reuse-61bit", "prover/programs/bigmem", "prover/programs/loopbench"]
+default-members = ["prover", "verifier"]
+# third_party is a separate workspace; keep it out of this one
+exclude = ["third_party/rv32emu", "methods"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+
+[profile.release]
+opt-level = 3
+lto = false
+codegen-units = 16
+panic = "abort"

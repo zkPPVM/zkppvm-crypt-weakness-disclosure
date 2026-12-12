@@ -1,0 +1,12 @@
+[package]
+name = "interp-methods"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[package.metadata.risc0]
+methods = ["interp"]
+
+[build-dependencies]
+risc0-build = "=3.0.7"

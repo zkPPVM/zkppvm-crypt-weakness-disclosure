@@ -1,0 +1,10 @@
+/target
+/artifacts
+/.risc0
+/.risc0-tools
+/.home
+/.rustup
+/methods/target
+.DS_Store
+*.log
+/third_party/xpack-riscv/
