@@ -1,5 +1,7 @@
 # 密码学弱点的零知识披露
 
+我们提出 **zkPPVM**（**zero-knowledge Private Program Virtual Machine**，零知识私有程序虚拟机），用于在**不泄露攻击方法和中间执行状态**的前提下，披露密码学弱点。
+
 [English](README.md) | **中文**
 
 ## 动机

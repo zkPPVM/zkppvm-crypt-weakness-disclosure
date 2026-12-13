@@ -1,5 +1,7 @@
 # Zero-Knowledge Disclosure of Cryptographic Weaknesses
 
+We propose **zkPPVM** (**zero-knowledge Private Program Virtual Machine**) to disclose cryptographic weaknesses without revealing the attack method or intermediate execution state.
+
 **English** | [中文](README.zh.md)
 
 ## Motivation
