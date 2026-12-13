@@ -8,7 +8,7 @@
   <img src="docs/images/motivation.png" alt="The disclosure dilemma" width="900">
 </p>
 
-Each pair of panels shows one approach that does not work.
+The comic has three panels. Each panel shows one approach that does not work.
 
 1. **A bare claim.** Nobody is convinced without evidence.
 2. **Authority endorsement.** There is no genuine authority. People have conflicting interests and may lie, so an authoritative-sounding endorsement does not create belief.
