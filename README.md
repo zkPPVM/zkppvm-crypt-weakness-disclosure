@@ -1,4 +1,4 @@
-# zkVM-Based Cryptographic Vulnerability Disclosure
+# Zero-Knowledge Disclosure of Cryptographic Weaknesses
 
 **English** | [中文](README.zh.md)
 
