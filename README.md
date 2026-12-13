@@ -1,6 +1,6 @@
 # Zero-Knowledge Disclosure of Cryptographic Weaknesses
 
-We propose **zkPPVM** (**zero-knowledge Private Program Virtual Machine**) to disclose cryptographic weaknesses without revealing the attack method or intermediate execution state.
+We propose a **zero-knowledge Private Program Virtual Machine (zkPPVM)** to disclose cryptographic weaknesses without revealing the attack method.
 
 **English** | [中文](README.zh.md)
 
@@ -24,7 +24,7 @@ The core question is the following.
 
 The protocol must satisfy five requirements.
 
-1. Prove that a hard cryptographic problem is no longer hard.
+1. Prove there is a working attack method for a hard cryptographic problem.
 2. Eliminate collusion and cheating.
 3. Do not reveal the attack method.
 4. Do not damage real systems during the proof process.
@@ -32,16 +32,16 @@ The protocol must satisfy five requirements.
 
 ## Threat model
 
-Either role may be corrupted.
-
 The threat model has two roles.
 
 - **Prover.** A prover may have a real attack method but keep it private for the public good. A prover may also spread false claims. A malicious prover tries to claim a successful attack without having one.
 - **Verifier.** A verifier does not trust authorities and has access to a public randomness beacon. One example is the hash of a recent Bitcoin block header at a height fixed in advance. A malicious verifier may try to extract the attack method or use the proof process to damage a real system.
 
+Either role may be corrupted.
+
 ## From a zkVM to zkPPVM
 
-A standard zero-knowledge virtual machine proves a relation of the following form.
+A zero-knowledge virtual machine (zkVM) with the zero-knowledge property proves a relation of the following form.[^zkvm]
 
 ```text
 y_pub = P(x_pub, x_priv)
@@ -50,9 +50,9 @@ y_pub = P(x_pub, x_priv)
 - Public values are the program `P`, the public output `y_pub`, and the public input `x_pub`.
 - Private values are the private input `x_priv` and all intermediate computation.
 
-A standard zkVM does **not** hide the program. The verifier knows `P`.
+A zkVM does **not** hide the program. The verifier knows `P`.
 
-We propose **zkPPVM** (**zero-knowledge Private Program Virtual Machine**). It uses a different statement.
+We propose a **zero-knowledge Private Program Virtual Machine (zkPPVM)**. It uses a different statement.
 
 ```text
 I have P such that:
@@ -85,9 +85,9 @@ An example is integer factorization.
 The protocol satisfies the five requirements as follows.
 
 1. **The attack works.** The zkVM is complete and sound. A valid `π` means the claimed program-output relation really holds.
-2. **No collusion.** The prover fixes `P` before the challenge seed is drawn. There is no hidden `x_priv` that can be selected after seeing the challenge.
-3. **The attack method stays private.** The zkVM is zero-knowledge. `P` and the intermediate state stay private.
-4. **The protocol does not damage real systems.** The verifier uses a public randomness beacon and a public predicate. The prover cannot turn verification into an attack on a production system.
+2. **No collusion.** The prover commits to `P` before the challenge seed is drawn. zkPPVM has no `x_priv`, so even if the prover sees the correct answer they cannot change `P`'s output.[^collusion]
+3. **The attack method stays private.** `P` and the intermediate state stay private because the proof is zero-knowledge.
+4. **The verifier cannot make the prover attack a real system.** The verifier uses a public randomness beacon and a public predicate, so the verifier cannot manipulate a challenge to turn proving into an attack on a production system.
 5. **The protocol does not rely on an authority.** Completeness and soundness replace institutional endorsement.
 
 ## Implementation
@@ -104,17 +104,14 @@ In this repository, that interpreter is the public RV32IM interpreter. The priva
 - The public interpreter is `images/interp.elf`, with ImageID `I_root`.
 - The prover's private program `P` is the program image.
 - `x` is the complete public input.
-- `y` is the variable-length public output committed in the journal.
-- The journal contains exactly the following.
-  ```text
-  p_digest, x, y
-  ```
+- `y` is the public output.
+- The public data contains exactly `P_digest`, `x`, and `y`.
 
 The attack programs in this repository are public examples. Anyone can run them as the prover. The privacy property applies to a real prover's `P`, not to these examples.
 
-RISC Zero is the zkVM base. It is a general-purpose zkVM. It executes a RISC-V program and produces a receipt that a verifier can check. We selected RISC Zero because of the following properties.
+We use RISC Zero as the underlying zkVM to implement the interpreter-based version of zkPPVM. RISC Zero is a general-purpose zkVM that executes a RISC-V program and produces a receipt that a verifier can check. We selected RISC Zero because of the following properties.
 
-- **Zero-knowledge execution.** It is among the relatively few zkVMs that provide a zero-knowledge proof of execution. The succinct receipt hides the rv32im trace inside the recursive witness.
+- **Zero-knowledge.** RISC Zero is one of the few zkVMs that provide zero-knowledge. It hides the rv32im trace inside the recursive witness, so the proof remains zero-knowledge.
 - **Post-quantum-friendly proof system.** RISC Zero's default succinct receipts use zk-STARKs. They are transparent, hash-based, and need no trusted setup or elliptic-curve and pairing assumptions. Groth16 receipts exist but are not post-quantum, and this repository's verifier rejects them.
 - **A practical RISC-V and Rust toolchain.** The guest is an ordinary Rust `no_std` program built with `risc0-build`. The host prover is a Rust crate. This makes a public interpreter and a local CPU prover practical for a reproducible demo.
 
@@ -205,9 +202,13 @@ The commands below use the binaries produced by `cargo build --release`.
 
 ## Future work
 
-- **Efficiency and scale.** The current demo supports only toy-level attack programs. Its interpreter-based proving cost is far below what is needed to adjudicate current debates about cryptographic hardness. A better approach is a **native zkPPVM**, not the interpreter or emulator architecture used by this demo.
+- **Efficiency and scale.** The current demo supports only toy-level attack programs. Its interpreter-based proving cost is far below what is needed to adjudicate current debates about cryptographic hardness. A better approach is a **native zkPPVM**, not the interpreter-based architecture used by this demo.
 - **Seed provenance.** The current demo takes the seed as a command-line argument and does not check its source. Both the prover and every verifier must verify the public randomness beacon. The prover verifies it to prevent a malicious verifier from choosing a seed that turns the proof process into an attack on a real system. Verifiers verify it to prevent the prover and a colluding verifier from selecting a favorable seed.
 
 ## License
 
 This project is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+
+[^zkvm]: Quite a lot of zkVMs do not have the zero-knowledge property, even though they are called *zero-knowledge* virtual machines.
+
+[^collusion]: Take integer factorization as an example. A verifier publicly chooses primes `p` and `q`, publishes `x_pub = N = p q` and `y_pub = (p, q)`. If zkPPVM provided an `x_priv`, the prover could set `x_priv = y_pub` after seeing them, and `P` can be programmed *in advance* to output `x_priv`. The proof would show no factoring ability. With no `x_priv`, `y_pub` is fixed by `P` and `x_pub`, so the prover cannot manipulate the output without being detected.

@@ -1,6 +1,6 @@
 # 密码学弱点的零知识披露
 
-我们提出 **zkPPVM**（**zero-knowledge Private Program Virtual Machine**，零知识私有程序虚拟机），用于在**不泄露攻击方法和中间执行状态**的前提下，披露密码学弱点。
+我们提出 **零知识私有程序虚拟机（zkPPVM，zero-knowledge Private Program Virtual Machine）**，用于在**不泄露攻击方法**的前提下，披露密码学弱点。
 
 [English](README.md) | **中文**
 
@@ -24,7 +24,7 @@
 
 协议必须满足五条要求。
 
-1. 证明某个密码学困难问题不再困难。
+1. 证明存在一种能攻破密码学困难问题的有效攻击方法。
 2. 消除串通作弊的可能性。
 3. 不泄露攻击方法。
 4. 证明过程不对真实系统产生破坏。
@@ -32,16 +32,16 @@
 
 ## 威胁模型
 
-任意一方都可能被攻击者控制。
-
 威胁模型包含两个角色。
 
 - **证明者（Prover）。** 证明者可能真的掌握攻击方法，但出于保护社会的目的不公开。证明者也可能只是制造假新闻。恶意证明者会试图在没有有效攻击的情况下声称攻击成功。
 - **验证者（Verifier）。** 验证者不信任权威机构，并拥有公开随机信标（public randomness beacon）。一个例子是预先约定高度的比特币最新区块头哈希。恶意验证者可能试图提取攻击方法，或利用证明过程破坏真实系统。
 
+任意一方都可能被攻击者控制。
+
 ## 从 zkVM 到 zkPPVM
 
-标准零知识证明虚拟机证明的是下面这种关系。
+具备零知识性的零知识虚拟机（zkVM，zero-knowledge virtual machine）证明的是下面这种关系。[^zkvm]
 
 ```text
 y_pub = P(x_pub, x_priv)
@@ -50,9 +50,9 @@ y_pub = P(x_pub, x_priv)
 - 公开值是程序 `P`，公开输出 `y_pub` 和公开输入 `x_pub`。
 - 隐私值是隐私输入 `x_priv` 和所有中间计算结果。
 
-标准 zkVM 不隐藏程序。验证者知道 `P`。
+zkVM 不隐藏程序。验证者知道 `P`。
 
-我们提出 **zkPPVM（zero-knowledge Private Program Virtual Machine）**。它采用不同的命题。
+我们提出 **零知识私有程序虚拟机（zkPPVM，zero-knowledge Private Program Virtual Machine）**。它采用不同的命题。
 
 ```text
 我拥有 P，使得：
@@ -85,9 +85,9 @@ y_pub = P(x_pub, x_priv)
 协议从以下几个方面满足这五条要求。
 
 1. **攻击确实有效。** zkVM 具有完备性（completeness）和可靠性（soundness）。有效 `π` 意味着程序与输出的关系确实成立。
-2. **无法串通。** prover 在挑战 seed 产生之前固定 `P`。不存在看到挑战后再选择的隐藏 `x_priv`。
-3. **攻击方法保持私有。** zkVM 具有零知识性（zero-knowledge）。`P` 和中间状态保持私有。
-4. **协议不破坏真实系统。** 验证者使用公开随机信标和公开谓词。证明者无法把验证变成对生产系统的攻击。
+2. **无法串通。** 证明者在挑战 seed 产生之前承诺 `P`。zkPPVM 没有 `x_priv`，因此即使证明者看到正确答案，也无法改变 `P` 的输出。[^collusion]
+3. **攻击方法保持私有。** `P` 和中间状态保持私有，因为该证明具有零知识性（zero-knowledge）。
+4. **验证者不能借证明过程让证明者攻击真实系统。** 验证者使用公开随机信标和公开谓词，无法操纵挑战让证明过程攻击生产系统。
 5. **协议不依赖权威机构。** 完备性（completeness）和可靠性（soundness）取代机构背书。
 
 ## 实现
@@ -102,21 +102,18 @@ y_pub = P(x_pub, x_priv)
 
 - `P_digest` 是扁平 RV32IM 程序镜像的 SHA-256。
 - 公开解释器是 `images/interp.elf`，ImageID 为 `I_root`。
-- prover 的私有程序 `P` 就是程序镜像。
+- 证明者的私有程序 `P` 就是程序镜像。
 - `x` 是完整的公开输入。
-- `y` 是 journal 中提交的变长公开输出。
-- journal 只包含以下字段。
-  ```text
-  p_digest, x, y
-  ```
+- `y` 是公开输出。
+- 公开数据只包含 `P_digest`，`x` 和 `y`。
 
-本仓库中的攻击程序是公开示例。任何人都可以把它们当作 prover 运行。隐私性质针对真实 prover 的 `P`，不针对这些示例。
+本仓库中的攻击程序是公开示例。任何人都可以把它们当作证明者运行。隐私性质针对真实证明者的 `P`，不针对这些示例。
 
-RISC Zero 是底层 zkVM。它是一个通用 zkVM，执行 RISC-V 程序，并生成 verifier 可以检查的 receipt。本方案选择它，是因为以下性质。
+我们使用 RISC Zero 作为底层 zkVM，实现基于解释器的 zkPPVM 版本。RISC Zero 是一个通用 zkVM，执行 RISC-V 程序，并生成验证者可以检查的 receipt。我们选择 RISC Zero，是因为以下性质。
 
-- **零知识执行。** 它是相对少数提供执行零知识证明的 zkVM 之一。succinct receipt 会把 rv32im 执行轨迹隐藏在递归 witness 中。
-- **抗量子友好的证明系统。** RISC Zero 默认的 succinct receipt 使用 zk-STARK。它们透明，基于哈希，不需要可信设置，也不依赖椭圆曲线和配对假设。Groth16 receipt 存在，但不是抗量子的，本仓库的 verifier 会拒绝它。
-- **实用的 RISC-V 和 Rust 工具链。** guest 是普通的 Rust `no_std` 程序，用 `risc0-build` 构建。host prover 是 Rust crate。这让公开解释器和本地 CPU prover 对可复现 demo 来说足够实用。
+- **零知识性。** RISC Zero 是相对少数具备零知识性的 zkVM 之一。它把 rv32im 执行轨迹隐藏在递归 witness 中，因此证明保持零知识性。
+- **抗量子友好的证明系统。** RISC Zero 默认的 succinct receipt 使用 zk-STARK。它们透明，基于哈希，不需要可信设置，也不依赖椭圆曲线和配对假设。Groth16 receipt 存在，但不是抗量子的，本仓库的验证者会拒绝它。
+- **实用的 RISC-V 和 Rust 工具链。** guest 是普通的 Rust `no_std` 程序，用 `risc0-build` 构建。host 证明者是 Rust crate。这让公开解释器和本地 CPU 证明者对可复现 demo 来说足够实用。
 
 本仓库固定 `risc0-zkvm` 3.1.0，并默认使用 succinct receipt。
 
@@ -126,7 +123,7 @@ RISC Zero 是底层 zkVM。它是一个通用 zkVM，执行 RISC-V 程序，并�
 
 - 64-bit Linux 或 macOS 机器。我们在 Apple M6，12 核，16 GB RAM，macOS arm64 上测得下面的数据。
 - **16 GB RAM** 足够跑完 9 个 succinct demo。61-bit DSA 的峰值约 **10.0 GiB**，其余 demo 更小。
-- demo 不需要 GPU，并使用**本地 CPU prover**。
+- demo 不需要 GPU，并使用**本地 CPU 证明者**。
 - 预留数 GB 磁盘，用于 Rust 构建产物，proof 产物和 target 目录。
 - 测试机上每个 succinct demo 的证明时间约为 **10 秒到 185 秒**，取决于 demo。
 
@@ -148,7 +145,7 @@ macOS 如果只有 CommandLineTools，没有完整 Xcode，`risc0-sys` 的 Metal
 export PATH="$PWD/.risc0-tools:$PATH"
 ```
 
-`scripts/demo.sh` 和 `scripts/test.sh` 会自动处理。CPU prover 不需要 Metal kernel。
+`scripts/demo.sh` 和 `scripts/test.sh` 会自动处理。CPU 证明者不需要 Metal kernel。
 
 ## 快速开始
 
@@ -176,28 +173,28 @@ cargo build --release
 commit → derive → prove → verify
 ```
 
-示例中的 `0x1` 是 verifier 的演示 seed。seed 是 `derive` 用来生成 `x` 和 checker 的随机挑战输入。生产环境必须由 verifier 在 `P_digest` 公布之后，从公开随机信标重新采样 seed。
+示例中的 `0x1` 是验证者的演示 seed。seed 是 `derive` 用来生成 `x` 和 checker 的随机挑战输入。生产环境必须由验证者在 `P_digest` 公布之后，从公开随机信标重新采样 seed。
 
 ## 手动步骤
 
 下面的命令使用 `cargo build --release` 生成的二进制。
 
 ```bash
-# 1. prover 公布 P_digest
+# 1. 证明者公布 P_digest
 ./target/release/prover commit --demo md5-lengthext
 
-# 2. verifier 从可信 seed 派生 x 和 checker
+# 2. 验证者从可信 seed 派生 x 和 checker
 ./target/release/verifier derive --demo md5-lengthext \
     --seed 0x1 --digest <P_digest> \
     --out artifacts/md5-lengthext.challenge.json
 
-# 3. prover 在 challenge 的 x 上生成证明
+# 3. 证明者在 challenge 的 x 上生成证明
 ./target/release/prover prove --demo md5-lengthext \
     --digest <P_digest> \
     --challenge artifacts/md5-lengthext.challenge.json \
     --out artifacts/md5-lengthext
 
-# 4. verifier 重新派生 x 和 checker，然后验证
+# 4. 验证者重新派生 x 和 checker，然后验证
 ./target/release/verifier verify --demo md5-lengthext \
     --seed 0x1 --digest <P_digest> \
     --proof artifacts/md5-lengthext.proof
@@ -205,9 +202,13 @@ commit → derive → prove → verify
 
 ## 未来工作
 
-- **效率与规模。** 目前只支持玩具级的攻击代码。基于解释器的证明成本，远不足以参与当前关于密码学困难问题的广泛争论。更好的做法是实现**原生 zkPPVM**，而不是本 demo 使用的解释器或模拟器架构。
-- **Seed 来源。** 当前 demo 把 seed 作为命令行参数，不检查来源。prover 和每一个 verifier 都必须验证公开随机信标的输出。prover 验证是为了防止恶意 verifier 选择 seed，把证明过程变成对真实系统的攻击。verifier 验证是为了防止 prover 与 verifier 串通，挑选有利的 seed。
+- **效率与规模。** 目前只支持玩具级的攻击代码。基于解释器的证明成本，远不足以参与当前关于密码学困难问题的广泛争论。更好的做法是实现**原生 zkPPVM**，而不是本 demo 使用的基于解释器的架构。
+- **Seed 来源。** 当前 demo 把 seed 作为命令行参数，不检查来源。证明者和每一个验证者都必须验证公开随机信标的输出。证明者验证是为了防止恶意验证者选择 seed，把证明过程变成对真实系统的攻击。验证者验证是为了防止证明者与验证者串通，挑选有利的 seed。
 
 ## 许可证
 
 本项目采用 GNU General Public License v3.0 许可证。见 [LICENSE](LICENSE)。
+
+[^zkvm]: 相当多的 zkVM 并不具备零知识性，尽管它们被称为*零知识证明*虚拟机。
+
+[^collusion]: 以大数分解为例。验证者公开选择素数 `p`、`q`，公开 `x_pub = N = p q` 和 `y_pub = (p, q)`。如果 zkPPVM 提供 `x_priv`，证明者就可以在看到它们之后设 `x_priv = y_pub`，而 `P` 可以*事先*被编程为输出 `x_priv`。这样的证明不能说明证明者有分解能力。没有 `x_priv` 时，`y_pub` 由 `P` 和 `x_pub` 固定，因此证明者无法在不被发现的情况下操纵输出。
